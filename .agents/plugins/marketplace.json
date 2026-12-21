@@ -1,0 +1,1 @@
+{"name":"algorithm-research-tools","interface":{"displayName":"Algorithm Research Tools"},"plugins":[{"name":"algorithm-research-lifecycle","source":{"source":"local","path":"./"},"policy":{"installation":"AVAILABLE","authentication":"ON_INSTALL"},"category":"Productivity"}]}

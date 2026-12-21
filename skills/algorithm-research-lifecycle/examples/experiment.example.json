@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "project": "generic-maximization-demonstration",
+  "objective": "maximize",
+  "policy": {
+    "formal_opponent": "published_reference",
+    "internal_comparisons": "diagnostic_only",
+    "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "runs_per_configuration": 10,
+    "max_nonexempt_controls": 7,
+    "parameter_cap_scope": "final_adoption",
+    "allowed_full_nodes": ["authorized-node-a"],
+    "exemptions": [
+      {
+        "class": "population_bounds",
+        "authorized": true,
+        "reason": "example project charter explicitly exempts this mechanism"
+      },
+      {
+        "class": "candidate_list",
+        "authorized": true,
+        "reason": "example project charter explicitly exempts this mechanism"
+      },
+      {
+        "class": "penalized_relaxation",
+        "authorized": true,
+        "reason": "example project charter explicitly exempts this mechanism"
+      }
+    ]
+  },
+  "controls": {
+    "complete_audit": true,
+    "entries": [
+      {"name": "population_base", "value": 20, "class": "population_bounds", "active": true},
+      {"name": "candidate_width", "value": 10, "class": "candidate_list", "active": true},
+      {"name": "penalty_growth", "value": 1.2, "class": "penalized_relaxation", "active": true},
+      {"name": "local_depth", "value": 3, "class": "other", "active": true},
+      {"name": "retired_width", "value": 50, "class": "other", "active": false}
+    ]
+  },
+  "experiments": [
+    {
+      "id": "pilot-demo-001",
+      "kind": "pilot",
+      "stage": "audited",
+      "candidate": "demo-v1",
+      "node": "authorized-node-a",
+      "nodes_used": ["authorized-node-a"],
+      "configurations": 4,
+      "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "runs_per_configuration": 10,
+      "tasks": 40,
+      "unique_seed_keys": 40,
+      "source_frozen": true,
+      "binary_frozen": true,
+      "budget_frozen": true,
+      "protocol_frozen_before_results": true,
+      "reference": "published_reference",
+      "cross_version_best_merged": false,
+      "terminal_states_verified": true,
+      "independent_replays": 40,
+      "invalid_published": 0,
+      "late_published": 0,
+      "source_archive_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "binary_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "protocol_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "archive_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "groups": {
+        "alpha": {"configurations": 2, "win": 1, "tie": 1, "loss": 0},
+        "beta": {"configurations": 2, "win": 0, "tie": 1, "loss": 1}
+      },
+      "negative_cases": [
+        {"configuration_id": "beta-02", "reference": "published_reference"}
+      ]
+    }
+  ],
+  "decisions": {
+    "candidate": "demo-v1",
+    "quality_gate_passed": false,
+    "parameter_gate_passed": true,
+    "innovation_review_passed": false,
+    "adopted": false
+  },
+  "claims": {
+    "literature_reviewed": false,
+    "same_budget_ablation": false,
+    "ablation_reference": "published_reference",
+    "bounded_scope": false,
+    "global_first_claim": false
+  },
+  "closure": {
+    "active_jobs": 0,
+    "raw_results_archived": false,
+    "terminal_states_verified": false,
+    "cleanup_evidence": false,
+    "pointer_and_losses_synchronized": false,
+    "current_validation_passed": false,
+    "git_synced": false
+  }
+}

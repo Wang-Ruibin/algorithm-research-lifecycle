@@ -1,0 +1,85 @@
+<div align="center">
+
+# Algorithm Research Lifecycle
+
+Turn optimization experiments into audited local tables and a draft with Paper Alchemist.
+
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**English** · [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Paper Alchemist](https://github.com/Wang-Ruibin/paper-alchemist)
+
+</div>
+
+## Quick start
+
+Use an agent with local file access. Bring your project plan, baseline and available results. Python 3.10+ runs the installer and local file checks. New solver work needs authorized Slurm resources.
+
+### Kimi Code · Antigravity · Codex
+
+Ask your agent to install this skill in your project, or run the following from its parent directory. Replace PROJECT with the existing project path. The three clients share one workspace installation.
+
+```sh
+git clone https://github.com/Wang-Ruibin/algorithm-research-lifecycle.git
+python algorithm-research-lifecycle/install.py PROJECT
+```
+
+Reopen the project. Check discovery under `.agents/skills` in [Kimi Code](https://moonshotai.github.io/kimi-code/en/customization/skills) · [Antigravity](https://antigravity.google/docs/skills/) · [Codex](https://developers.openai.com/codex/skills/)
+
+For Gemini CLI or OpenCode, append `--host gemini` or `--host opencode`. To add the public writer alongside the research skill in Kimi Code or Antigravity, use a Python 3.11+ virtual environment and the same PROJECT path. The writer’s codex option selects the shared `.agents/skills` folder. Use this interpreter for subsequent writing commands.
+
+```sh
+git clone https://github.com/Wang-Ruibin/paper-alchemist.git
+python -m pip install -r paper-alchemist/runtime/requirements.txt
+python paper-alchemist/skills/paper-alchemist/scripts/run.py install --agent codex --scope project --project-root PROJECT
+```
+
+### Native plugins
+
+Alternatively install once with Codex, without a second workspace copy.
+
+```sh
+codex plugin marketplace add Wang-Ruibin/algorithm-research-lifecycle
+codex plugin add algorithm-research-lifecycle@algorithm-research-tools
+```
+
+In Claude Code use
+
+```text
+/plugin marketplace add Wang-Ruibin/algorithm-research-lifecycle
+/plugin install algorithm-research-lifecycle@algorithm-research-tools
+```
+
+### Try a read-only check
+
+> Use algorithm-research-lifecycle to identify the adopted baseline, missing comparisons and running jobs. Do not edit or submit anything.
+
+Expect a summary of evidence, unknowns and permitted next steps. If the skill is missing, restart the client and check workspace trust and the installation path. The installer refuses to overwrite an existing directory.
+
+## From research to a manuscript
+
+For automatic handoff, make Paper Alchemist 0.9.2 or later and its runtime available in the same session. The public edition needs your writing sources or a prepared profile. On a host without plugin invocation, give the agent access to both trusted skill files and the full writing plugin, including its runtime.
+
+> Complete the authorized study, aggregate all audited results locally and draft the full paper. If a control is missing, return to research and resume this draft.
+
+| Owner | What you receive |
+| --- | --- |
+| Algorithm Research Lifecycle | Frozen comparisons, experiments and independent replay on Slurm. Local aggregation of all statistics, per-instance rows, figure data, source links and reproduction commands. |
+| Paper Alchemist | Prose, citations, tables and figures from supplied values, local PDF compilation, rendering and page review. |
+
+A full study starts writing in the active session once all required evidence is local and verified. Ask for research only, one stage or one section to limit scope. Missing totals go back for local aggregation. Missing runs require separate coverage under the project authorization. Only the affected claims wait.
+
+## Limits and contributions
+
+The agent follows the workflow while the session is active. If the writer is unavailable, keep the verified files and resume after installation. File checks cannot prove scientific correctness. The helpers never submit jobs, upload data or submit manuscripts. Keep project results and credentials private.
+
+Report an issue with a minimal synthetic example or propose a change with a regression test. [Issues](https://github.com/Wang-Ruibin/algorithm-research-lifecycle/issues) · [MIT](LICENSE)
+
+---
+
+<div align="center">
+
+If Algorithm Research Lifecycle helped you check an experiment, a ⭐ Star would make our day. ✨
+
+[![Star History Chart](https://api.star-history.com/svg?repos=Wang-Ruibin/algorithm-research-lifecycle&type=Date)](https://star-history.com/#Wang-Ruibin/algorithm-research-lifecycle&Date)
+
+</div>

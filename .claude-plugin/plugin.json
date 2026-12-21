@@ -1,0 +1,10 @@
+{
+  "name": "algorithm-research-lifecycle",
+  "version": "1.0.0",
+  "description": "Audit optimization experiments and hand local results to Paper Alchemist.",
+  "author": {
+    "name": "Wang-Ruibin"
+  },
+  "repository": "https://github.com/Wang-Ruibin/algorithm-research-lifecycle",
+  "license": "MIT"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "algorithm-research-lifecycle",
+  "version": "1.0.0",
+  "description": "Audit optimization experiments and hand local results to Paper Alchemist.",
+  "author": {"name":"Wang-Ruibin"},
+  "repository": "https://github.com/Wang-Ruibin/algorithm-research-lifecycle",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Algorithm Research Lifecycle",
+    "shortDescription": "Plan experiments and verify paper evidence",
+    "developerName": "misakimei0331",
+    "category": "Productivity",
+    "capabilities": ["Read","Write"],
+    "defaultPrompt": ["Audit my baseline and prepare the next experiment.", "Prepare local audited results and start Paper Alchemist."]
+  }
+}
