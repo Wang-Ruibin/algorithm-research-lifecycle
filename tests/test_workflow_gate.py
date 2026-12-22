@@ -51,6 +51,17 @@ class WorkflowGateTest(unittest.TestCase):
         document["claims"]["ablation_reference"] = "certified_external_reference"
         self.assertEqual(validate(document, "pilot"), [])
 
+    def test_slurm_visibility(self):
+        for field, invalid in (("slurm_layout", "pool"), ("scheduler_entries", 1),
+                               ("solves_per_entry", 40), ("solves_per_entry", True),
+                               ("queue_verified", False)):
+            document = self.changed()
+            document["experiments"][0][field] = invalid
+            self.assertTrue(validate(document, "pilot"), field)
+        document = self.changed()
+        document["experiments"][0]["slurm_layout"] = "individual"
+        self.assertEqual(validate(document, "pilot"), [])
+
     def test_seed_and_task_coverage_are_required(self):
         document = self.changed()
         document["experiments"][0]["seeds"] = list(range(9))

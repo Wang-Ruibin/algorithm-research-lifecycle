@@ -124,6 +124,19 @@ def _validate_experiment(experiment, policy, errors):
              f"{label}: candidate identity is required")
     _require(errors, experiment.get("cross_version_best_merged") is False,
              f"{label}: cross-version/node best merging is forbidden")
+    if kind in PERFORMANCE_KINDS or "tasks" in experiment:
+        entries = experiment.get("scheduler_entries")
+        _require(errors, experiment.get("slurm_layout") in ("array", "individual"),
+                 f"{label}: use a Slurm array or individual jobs")
+        _require(errors, _positive_int(entries) and _positive_int(experiment.get("tasks"))
+                 and entries == experiment["tasks"],
+                 f"{label}: scheduler_entries must equal tasks")
+        solves = experiment.get("solves_per_entry")
+        _require(errors, _positive_int(solves) and solves == 1,
+                 f"{label}: exactly one solve per Slurm entry is required")
+        if stage in {"running", "terminal_unverified", "audited", "closed"}:
+            _require(errors, experiment.get("queue_verified") is True,
+                     f"{label}: verify individual Slurm entries with squeue or accounting")
     if kind not in PERFORMANCE_KINDS:
         return
 

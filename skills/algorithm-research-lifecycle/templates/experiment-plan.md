@@ -118,3 +118,8 @@
 - 结果出现前已冻结：是 / 否
 - 后续修订链接：
 - 原始决定是否保留：
+
+## Slurm 逐项核对
+
+- slurm_layout（array / individual）、scheduler_entries（与 tasks 一致）、solves_per_entry（1）及任务映射表路径
+- 提交后单独记录 queue_verified 与队列或逐项终态证据，保持冻结预案不变。
