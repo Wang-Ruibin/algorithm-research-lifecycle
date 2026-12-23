@@ -55,6 +55,12 @@ In Claude Code use
 
 Expect a summary of evidence, unknowns and permitted next steps. If the skill is missing, restart the client and check workspace trust and the installation path. The installer refuses to overwrite an existing directory.
 
+## Exploring alternatives and waiting for runs
+
+When several frameworks or components are worth exploring, the agent asks whether to split the directions across subagents. It works alone unless you opt in. Parallel exploration needs host support and shares the approved compute budget.
+
+While experiments run, the agent handles independent work first. If only waiting remains, it estimates the next useful check and schedules it in the same conversation where supported. A goal pause requires your explicit request and a verified check. Resuming a goal depends on the host. Remote batches continue independently.
+
 ## From research to a manuscript
 
 For automatic handoff, make Paper Alchemist 0.9.2 or later and its runtime available in the same session. The public edition needs your writing sources or a prepared profile. On a host without plugin invocation, give the agent access to both trusted skill files and the full writing plugin, including its runtime.

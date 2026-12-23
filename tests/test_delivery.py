@@ -65,7 +65,7 @@ class Delivery(unittest.TestCase):
             project = self.root / host
             project.mkdir()
             dest = install.install(project, host)
-            for name in ('SKILL.md','scripts/handoff.py','references/handoff.md','scripts/workflow_gate.py'):
+            for name in ('SKILL.md','scripts/handoff.py','references/handoff.md','scripts/workflow_gate.py','scripts/research_schedule.py'):
                 self.assertTrue((dest / name).is_file())
             with self.assertRaises(FileExistsError):
                 install.install(project, host)
