@@ -125,6 +125,23 @@ def _validate_experiment(experiment, policy, errors):
     _require(errors, experiment.get("cross_version_best_merged") is False,
              f"{label}: cross-version/node best merging is forbidden")
     if kind in PERFORMANCE_KINDS or "tasks" in experiment:
+        batches = experiment.get("batch_count")
+        _require(errors, _positive_int(batches) and _positive_int(experiment.get("tasks"))
+                 and batches <= experiment["tasks"], f"{label}: invalid batch_count")
+        if (_positive_int(batches) and batches > 1) or "continuation" in experiment:
+            chain = _object(experiment, "continuation")
+            _require(errors, chain.get("strategy") in ("pre_submit", "rolling")
+                     and chain.get("dependency") == "afterok"
+                     and chain.get("resident_process") is False
+                     and all(chain.get(k) is True for k in ("whole_array","audit_required","fail_closed")),
+                     f"{label}: native afterok chain with whole-array audit required")
+            if stage != "prepared":
+                _require(errors, chain.get("dependencies_verified") is True,
+                         f"{label}: verify scheduler dependencies")
+            if stage in ("audited", "closed"):
+                _require(errors, _positive_int(chain.get("verified_batches"))
+                         and chain.get("verified_batches") == batches,
+                         f"{label}: incomplete batch audits")
         entries = experiment.get("scheduler_entries")
         _require(errors, experiment.get("slurm_layout") in ("array", "individual"),
                  f"{label}: use a Slurm array or individual jobs")
