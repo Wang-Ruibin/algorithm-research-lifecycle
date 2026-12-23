@@ -61,6 +61,8 @@ When several frameworks or components are worth exploring, the agent asks whethe
 
 While experiments run, the agent handles independent work first. If only waiting remains, it estimates the next useful check and schedules it in the same conversation where supported. A goal pause requires your explicit request and a verified check. Resuming a goal depends on the host. Remote batches continue independently.
 
+In Kimi Code, explicitly ask to resume this goal when the experiment is ready. Keep the session open and idle. Kimi Code 2.10.2 lets the main agent resume a paused goal or a resolved external blocker after a one-time check. To pause an active goal, use `/goal pause`. Budget limits still apply.
+
 ## From research to a manuscript
 
 For automatic handoff, make Paper Alchemist 0.9.2 or later and its runtime available in the same session. The public edition needs your writing sources or a prepared profile. On a host without plugin invocation, give the agent access to both trusted skill files and the full writing plugin, including its runtime.
