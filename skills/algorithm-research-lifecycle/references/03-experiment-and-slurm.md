@@ -120,14 +120,12 @@ sinfo -N -l
 
 超过阵列上限时按 seed 或配置拆批，但拆分不改变同一份冻结协议。
 
-已授权续批默认完全由 Slurm 调度。先查站点限制、节点、账户配额、MaxJobCount、MaxArraySize 和已有在途条目。执行 python scripts/slurm_dependencies.py --max-array-size 20000 --free-entries 18000 13805 13805 可生成示例计划。替换为实测余量和实际批次。计划不代替真实回执。
-
-- 容量足够时预提交完整链。每个数组保持一次求解一项，使用整个数组主 ID 注册审计作业，参数为 --dependency=afterok:ARRAY_ID --kill-on-invalid-dep=yes。下批必须依赖审计作业成功。不得用单个元素、afterany、aftercorr 或仅轮询队列来放行整批。提交时父作业仍应在调度器中。父作业已清除则先独立核验完整终态和结果，从核验作业接续。
-- 容量不足时采用滚动依赖。先在授权分区小规模实测计算节点提交权限。审计后运行一个短时 Slurm 调度作业，在其中登记依赖自身成功的下一数组及依赖该数组成功的下一审计。审计可登记依赖自身成功的下一调度作业。每次只登记一批。清除继承的提交选项，显式指定分区、节点、资源和工作目录。调度作业没有求解负载，不长时间占核等待实验。无法滚动时评估预提交或调整批次，均不可行则停止续交并报告。
-- 每次提交都检查节点与其他项目占用。只对有回执且已核准的同链父作业、调度作业及其等待中的依赖放行，禁止借此绕开其他用户。用锁、唯一意图、回执和独立日志防重，保存父子 ID、依赖类型、提交参数和调度器回读。用 scontrol show job 核实 Dependency（可用 verify_afterok 核对，整批 15 也可显示为 afterok:15_*(unfulfilled)，15_3 仅代表单项）、工作目录、名称和资源，若依赖已满足而消失则查父子时间、账户记录和原始回执。迁移时先绑定现有数组并确认接管，再退役旧观察器，绝不重交在途批次。
-- 审计作业检查 sacct --array -X 的所有预期 ID、成功状态、退出码、节点、源与二进制、预算、独立回放和结果覆盖。记账延迟采用有界重查。审计未通过必须非零退出，后继不得启动。结果和终态分开保存。检查无效依赖和取消状态，修复后只从核实的断点重建，禁止盲目重试。
-- 在 workflow_gate 记录 batch_count。多批实验的 continuation 包含 strategy（pre_submit 或 rolling）、dependency（afterok）、whole_array、audit_required、fail_closed 三个真值，以及 resident_process=false。提交后以确实回读的依赖记录填写 dependencies_verified=true，审计或关闭还需 verified_batches 等于 batch_count。结构校验通过不能替代调度器证明。
-- 客户端回查只负责观察、异常处置和回收写作。退出客户端、断开 SSH、暂停目标均不应影响续批。禁止依赖本地定时器、登录节点 nohup、tmux 或其他常驻轮询进程。无平台能力时禁止悄悄降级。
+1. 先冻结全部实例、版本、种子与批次。按集群、账户、分区、用户和服务等级的最小可用提交余量计算 free_entries，扣除在途任务并预留其他负载。并发上限不会减少登记条目。总需求为全部求解数加每批一个审计、一个挂起起点、一个收尾。每批从 1 编号，最大索引必须小于 MaxArraySize。执行 python scripts/slurm_dependencies.py --max-array-size 20000 --free-entries 18000 9000 8000 得到预登记计划。只能使用真实余量与批次。名额不足时不启动，报告缺口，等待容量或与用户商定独立阶段。分小数组不会减少总量，禁止把未登记阶段承诺为自动续批。
+2. 先用 sbatch --hold --parsable 登记单个起点。完整预登记数组、审计与收尾，全部使用 --dependency=afterok:父作业号 --kill-on-invalid-dep=yes。首数组依赖起点，审计依赖整个数组主 ID，下批依赖上一审计，收尾依赖最后审计。所有步骤均禁止在运行中再调用 sbatch。不得依赖登录节点后台进程、客户端、会话定时任务或轮询放行。每次提交前复查节点和名额，仅排除有回执的同链等待项，保留独立任务行。
+3. 用锁和独占意图文件保存本轮标识、目录、任务映射、脚本哈希、参数和每个作业的回执。超时、部分成功或无回执时保持起点挂起。按唯一标识、提交时刻、目录、队列、scontrol 与 sacct 查证。确认存在的复用原 ID，确证未登记的才可补齐。不可根据一次空队列或超时重提。失败证据不覆盖。
+4. 在 Slurm 环境将计划节点名映射到回执中的数字字符串，例如 anchor、array-0、audit-0、array-1、audit-1、final。用原计划命令追加 --receipts receipts.json，读取实时 scontrol 记录。检查挂起原因、唯一 ID、完整数组范围和每条 afterok，允许整批显示为 15_*，禁止单个元素或失败依赖。逐项复核项目归属、工作目录、名称、脚本、节点、资源、并发和证据身份。回读异常或调度器尚未稳定时仅限次重新查询，不重交。快照仅保存在本机或受控研究目录。
+5. 在 workflow_gate 的实验记录填写 batch_count 和 continuation。后者包含 strategy=pre_submit、dependency=afterok、whole_array=true、audit_required=true、fail_closed=true、resident_process=false、sizes、max_array_size、free_entries。预案使用 prepared。登记后以 submitted 核对原计划、dependencies_verified=true 与工具返回的 release_snapshot，执行 python scripts/workflow_gate.py RECORD.json --gate release，在 Slurm 环境再次只读核实所有作业当前确实保持挂起与依赖。每份放行记录只包含一条待释放链。查询失败或状态已变化时不放行。所有检查通过后只释放已核实的 anchor 一次，并回读释放状态。若释放响应丢失，先查询现状，不重新登记。后续保留同一份放行前快照。审计或关闭时 verified_batches 须等于 batch_count。既有历史记录保留，不伪造补录。
+6. 审计作业检查 sacct --array -X 全部 ID、成功状态、退出码、节点、预算、二进制、独立重放与结果覆盖。记账延迟有界重查，仍缺失则非零退出并保留现场。收尾检查全部审计证据。核实无效依赖、取消状态与最后终态。失败后只对经核准的剩余项重新预登记，不能跳过失败或重跑已验部分。会话只用于观察、异常处置与回收。
 
 ## 8. 单实验单节点与例外分片
 

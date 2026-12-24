@@ -7,6 +7,12 @@ import math
 from pathlib import Path
 import re
 import sys
+import subprocess
+
+if __package__:
+    from .slurm_dependencies import plan, verify_snapshot, read_snapshot
+else:
+    from slurm_dependencies import plan, verify_snapshot, read_snapshot
 
 
 PERFORMANCE_KINDS = {"pilot", "confirmation", "full", "ablation"}
@@ -130,11 +136,20 @@ def _validate_experiment(experiment, policy, errors):
                  and batches <= experiment["tasks"], f"{label}: invalid batch_count")
         if (_positive_int(batches) and batches > 1) or "continuation" in experiment:
             chain = _object(experiment, "continuation")
-            _require(errors, chain.get("strategy") in ("pre_submit", "rolling")
+            _require(errors, chain.get("strategy") == "pre_submit"
                      and chain.get("dependency") == "afterok"
                      and chain.get("resident_process") is False
                      and all(chain.get(k) is True for k in ("whole_array","audit_required","fail_closed")),
                      f"{label}: native afterok chain with whole-array audit required")
+            try:
+                sizes = chain.get("sizes")
+                graph = plan(sizes, chain.get("max_array_size"), chain.get("free_entries"))
+                _require(errors, len(sizes) == batches and sum(sizes) == experiment.get("tasks"),
+                         f"{label}: batch sizes do not cover all tasks")
+                if stage != "prepared" or "release_snapshot" in chain:
+                    verify_snapshot(graph, chain.get("release_snapshot"))
+            except ValueError as exc:
+                errors.append(f"{label}: {exc}")
             if stage != "prepared":
                 _require(errors, chain.get("dependencies_verified") is True,
                          f"{label}: verify scheduler dependencies")
@@ -240,6 +255,15 @@ def _audited(document, kind):
 
 def _validate_gate(document, gate, errors):
     experiments = _rows(document)
+    if gate == "release":
+        pending = [row for row in experiments if isinstance(row, dict)
+                   and row.get("stage") == "submitted" and "continuation" in row]
+        _require(errors, len(pending) == 1, "release needs exactly one submitted chain")
+        for row in pending:
+            _require(errors, _positive_int(row.get("tasks")), "release needs a frozen task count")
+            if row.get("kind") == "full":
+                _require(errors, bool(_audited(document, "pilot")) and row.get("full_scale_authorized") is True,
+                         "release needs an audited pilot and full-scale authorization")
     if gate == "pilot":
         _require(errors, bool(_audited(document, "pilot")), "pilot gate needs an audited pilot")
     if gate == "full-plan":
@@ -307,19 +331,27 @@ def validate(document, gate):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", type=Path, help="UTF-8 JSON experiment record")
-    parser.add_argument("--gate", required=True, choices=("pilot", "full-plan", "full", "adopt", "publish", "close"))
+    parser.add_argument("--gate", required=True, choices=("release", "pilot", "full-plan", "full", "adopt", "publish", "close"))
     args = parser.parse_args(argv)
     try:
         document = json.loads(args.record.read_text(encoding="utf-8"))
         errors = validate(document, args.gate)
-    except (OSError, json.JSONDecodeError) as exc:
+        if args.gate == "release" and not errors:
+            row = next(r for r in document["experiments"]
+                       if r.get("stage") == "submitted" and "continuation" in r)
+            chain = row["continuation"]
+            graph = plan(chain["sizes"], chain["max_array_size"], chain["free_entries"])
+            read_snapshot(graph, chain["release_snapshot"]["receipts"])
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(json.dumps({"gate": args.gate, "passed": False, "errors": [str(exc)]}, ensure_ascii=False, indent=2))
         return 2
     print(json.dumps({
         "gate": args.gate,
         "passed": not errors,
         "errors": errors,
-        "scope": "structural checks only; not scientific correctness, originality, scheduler state or proof of quality",
+        "scope": ("Live check of held dependencies only. Does not release jobs or certify results."
+                  if args.gate == "release" else
+                  "structural checks only; not scientific correctness, originality, scheduler state or proof of quality"),
     }, ensure_ascii=False, indent=2))
     return 0 if not errors else 1
 
