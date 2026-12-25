@@ -65,14 +65,17 @@ class Delivery(unittest.TestCase):
             project = self.root / host
             project.mkdir()
             dest = install.install(project, host)
-            for name in ('SKILL.md','scripts/handoff.py','references/handoff.md','scripts/workflow_gate.py','scripts/research_schedule.py','scripts/slurm_dependencies.py','scripts/kimi_goal.py','references/kimi-recovery.md'):
+            for name in ('SKILL.md','scripts/handoff.py','references/handoff.md','scripts/workflow_gate.py','scripts/research_schedule.py','scripts/slurm_dependencies.py','scripts/kimi_goal.py','references/kimi-recovery.md','scripts/failure_policy.py','scripts/host_policy.py','scripts/recovery_state.py','scripts/slurm_accounting.py','references/host-recovery.md'):
                 self.assertTrue((dest / name).is_file())
             with self.assertRaises(FileExistsError):
                 install.install(project, host)
 
     def test_packages(self):
         for path in ('.codex-plugin/plugin.json','.claude-plugin/plugin.json'):
-            self.assertEqual(json.loads((ROOT / path).read_text())['name'], install.NAME)
+            manifest = json.loads((ROOT / path).read_text())
+            self.assertEqual(manifest['name'], install.NAME)
+            self.assertEqual(manifest['version'], '1.4.0')
+        self.assertTrue((ROOT / 'AGENTS.md').is_file())
         for path in ('.agents/plugins/marketplace.json','.claude-plugin/marketplace.json'):
             self.assertEqual(json.loads((ROOT / path).read_text())['plugins'][0]['name'], install.NAME)
 

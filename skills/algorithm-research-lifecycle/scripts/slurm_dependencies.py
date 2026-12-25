@@ -95,19 +95,59 @@ def verify_snapshot(graph, snapshot):
 
 
 def read_snapshot(graph, receipts):
-    """Read current controller records once. Never submit, release or retry."""
+    """Read aggregate or per-task scontrol rows without requiring a site-specific layout."""
     import subprocess
     if not isinstance(receipts, dict) or set(receipts) != {n["name"] for n in graph["nodes"]}:
         raise ValueError("Expected one receipt per planned node")
+    sizes = {step["name"]: step["elements"] for step in graph["nodes"]}
+    names_by_id = {receipts[name]: name for name in receipts}
+    keep = ("JobId", "JobState", "Reason", "Dependency", "ArrayJobId", "ArrayTaskId")
     observed = {}
     for job in receipts.values():
         afterok(job)
         raw = subprocess.check_output(
-            ["scontrol", "-o", "show", "job", job], text=True, timeout=60).strip()
-        if len(raw.splitlines()) != 1:
-            raise ValueError("Expected one compact record per held job")
-        keep = ("JobId", "ArrayJobId", "ArrayTaskId", "JobState", "Reason", "Dependency")
-        observed[job] = " ".join(word for word in raw.split() if word.partition("=")[0] in keep)
+            ["scontrol", "-o", "show", "job", job], text=True, timeout=60)
+        lines = raw.splitlines() if isinstance(raw, str) else raw.decode().splitlines()
+        parsed = []
+        for line in lines:
+            fields = {}
+            for word in line.split():
+                field, sep, value = word.partition("=")
+                if sep and field in keep:
+                    fields[field] = value
+            if fields:
+                parsed.append(fields)
+        aggregate = [row for row in parsed if row.get("ArrayJobId") == job and row.get("ArrayTaskId")
+                     and not row.get("ArrayTaskId", "").isdigit()]
+        numeric = [row for row in parsed if row.get("ArrayJobId") == job and row.get("ArrayTaskId", "").isdigit()]
+        if aggregate:
+            if len(aggregate) != 1:
+                raise ValueError(f"{job}: ambiguous aggregate array record")
+            row = aggregate[0]
+            observed[job] = " ".join(f"{key}={row[key]}" for key in keep if key in row)
+        elif numeric:
+            expected_size = sizes[names_by_id[job]]
+            task_ids = sorted(int(row["ArrayTaskId"]) for row in numeric)
+            if len(task_ids) != len(set(task_ids)) or task_ids != list(range(1, expected_size + 1)):
+                raise ValueError(f"{job}: array task coverage mismatch")
+            if any(row.get("JobState") != "PENDING" for row in numeric):
+                raise ValueError(f"{job}: array task is not all PENDING")
+            reasons = {row.get("Reason") for row in numeric}
+            dependencies = {row.get("Dependency") for row in numeric}
+            if len(reasons) != 1 or len(dependencies) != 1:
+                raise ValueError(f"{job}: inconsistent array state or dependency")
+            canonical = {
+                "JobId": job, "JobState": "PENDING", "Reason": next(iter(reasons)),
+                "Dependency": next(iter(dependencies)), "ArrayJobId": job, "ArrayTaskId": f"1-{expected_size}",
+            }
+            observed[job] = " ".join(f"{key}={canonical[key]}" for key in keep)
+        else:
+            single = [row for row in parsed if row.get("JobId") == job]
+            if len(single) != 1:
+                raise ValueError(f"{job}: expected one non-array controller record")
+            row = single[0]
+            non_array_keep = ("JobId", "JobState", "Reason", "Dependency")
+            observed[job] = " ".join(f"{key}={row[key]}" for key in non_array_keep if key in row)
     snapshot = dict(receipts=receipts, observed=observed)
     verify_snapshot(graph, snapshot)
     return snapshot

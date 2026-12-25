@@ -63,6 +63,14 @@ While experiments run, the agent handles independent work first. If only waiting
 
 In Kimi Code, the main agent blocks the goal when only an external dependency remains and a one-time check is verified. It cannot pause the goal. Ask explicitly for automatic resumption once the dependency clears. Keep the session open and idle. Budget limits and later stop requests take precedence.
 
+## Failure recovery and host capabilities
+
+- Failure handling is fail-closed, not blindly automatic and not report-only. For a verified non-algorithm cause (scripts, paths, CRLF, verifier parsing, tool interfaces) or a proven transient platform fault, the agent can fix and rerun only failed or missing items after checking that model, budget, seeds and comparison rules are unchanged and that no active duplicates exist. Completed verified runs are never repeated.
+- Performance regressions on valid solutions are recorded as results, never rerun to cherry-pick better values. Unknown causes, model or constraint errors, invalid solutions without a non-algorithm explanation, and budget or protocol changes stop and report. Failed `afterok` dependencies are never bypassed manually.
+- Recovery metadata belongs in the `recovery` field of an existing experiment record JSON through `scripts/recovery_state.py`. The skill does not create `recovery_point.json`, `.allwork` recovery folders, or separate hidden state directories.
+- Host tools are capability-checked by `scripts/host_policy.py`. Kimi and Codex goal/timer rules are live-verified: Kimi `UpdateGoal` has `active`, `blocked` and `complete` (no `pause`); Codex `goals__update_goal` has `complete`, `blocked` and `paused` (never `active`) and a Codex timer does not itself resume a goal. Codex check-ins use thread heartbeat automations and delete them when done.
+- Project installation is available for Kimi, Codex, Antigravity, Claude Code, Gemini CLI and OpenCode, and native plugin manifests are provided for Codex and Claude Code. Installation tests cover all six project layouts. Host-internal goal/timer behavior for agents other than Kimi and Codex is used only when the tools and parameters exist in that host.
+
 ## From research to a manuscript
 
 For automatic handoff, make Paper Alchemist 0.9.2 or later and its runtime available in the same session. The public edition needs your writing sources or a prepared profile. On a host without plugin invocation, give the agent access to both trusted skill files and the full writing plugin, including its runtime.

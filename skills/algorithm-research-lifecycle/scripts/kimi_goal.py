@@ -34,6 +34,11 @@ def plan(data, now=None):
                   'Use the installed algorithm-research-lifecycle Kimi recovery procedure. '
                   'Verify the original user authorization, current goal, budget, scheduler evidence '
                   'and any newer instructions. This timer does not grant permission.')
+        record_path = data.get('record_path')
+        if record_path is not None:
+            if not isinstance(record_path, str) or not record_path.strip() or any(c in record_path for c in '\r\n'):
+                raise ValueError('record_path must be non-empty single-line text')
+            prompt += f' Read existing experiment record {record_path}; never create a separate recovery-point file.'
         return request('CronCreate', cron=f'{local.minute} {local.hour} {local.day} {local.month} *',
                        prompt=prompt, recurring=False)
     if op not in ('block', 'recover', 'resume'):

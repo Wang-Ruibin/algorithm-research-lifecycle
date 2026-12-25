@@ -1,6 +1,15 @@
 {
   "schema_version": 1,
   "project": "generic-maximization-demonstration",
+  "recovery": {
+    "key": "demo/main-check",
+    "plan_path": "PLAN.md",
+    "reason": "external Slurm execution; metadata stays in this existing record",
+    "goal_status": "blocked",
+    "next_check_due": "2027-01-01T12:30:00+00:00",
+    "jobs": {"array-0": "1001"},
+    "updated_at": "2027-01-01T12:00:00+00:00"
+  },
   "objective": "maximize",
   "policy": {
     "formal_opponent": "published_reference",

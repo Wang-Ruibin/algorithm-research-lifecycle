@@ -125,7 +125,7 @@ sinfo -N -l
 3. 用锁和独占意图文件保存本轮标识、目录、任务映射、脚本哈希、参数和每个作业的回执。超时、部分成功或无回执时保持起点挂起。按唯一标识、提交时刻、目录、队列、scontrol 与 sacct 查证。确认存在的复用原 ID，确证未登记的才可补齐。不可根据一次空队列或超时重提。失败证据不覆盖。
 4. 在 Slurm 环境将计划节点名映射到回执中的数字字符串，例如 anchor、array-0、audit-0、array-1、audit-1、final。用原计划命令追加 --receipts receipts.json，读取实时 scontrol 记录。检查挂起原因、唯一 ID、完整数组范围和每条 afterok，允许整批显示为 15_*，禁止单个元素或失败依赖。逐项复核项目归属、工作目录、名称、脚本、节点、资源、并发和证据身份。回读异常或调度器尚未稳定时仅限次重新查询，不重交。快照仅保存在本机或受控研究目录。
 5. 在 workflow_gate 的实验记录填写 batch_count 和 continuation。后者包含 strategy=pre_submit、dependency=afterok、whole_array=true、audit_required=true、fail_closed=true、resident_process=false、sizes、max_array_size、free_entries。预案使用 prepared。登记后以 submitted 核对原计划、dependencies_verified=true 与工具返回的 release_snapshot，执行 python scripts/workflow_gate.py RECORD.json --gate release，在 Slurm 环境再次只读核实所有作业当前确实保持挂起与依赖。每份放行记录只包含一条待释放链。查询失败或状态已变化时不放行。所有检查通过后只释放已核实的 anchor 一次，并回读释放状态。若释放响应丢失，先查询现状，不重新登记。后续保留同一份放行前快照。审计或关闭时 verified_batches 须等于 batch_count。既有历史记录保留，不伪造补录。
-6. 审计作业检查 sacct --array -X 全部 ID、成功状态、退出码、节点、预算、二进制、独立重放与结果覆盖。记账延迟有界重查，仍缺失则非零退出并保留现场。收尾检查全部审计证据。核实无效依赖、取消状态与最后终态。失败后只对经核准的剩余项重新预登记，不能跳过失败或重跑已验部分。会话只用于观察、异常处置与回收。
+6. 审计作业检查 sacct --array -X 全部 ID、成功状态、退出码、节点、预算、二进制、独立重放与结果覆盖。部分 Slurm 站点的 `sacct` 不支持请求 `ArrayJobID` 字段，应使用通用 `JobID,State,ExitCode,NodeList` 和数组前缀筛选（可直接用 `scripts/slurm_accounting.py`）。`read_snapshot` 同时支持 `scontrol` 的聚合数组区间行和逐任务数字索引行。记账延迟有界重查，仍缺失则非零退出并保留现场。收尾检查全部审计证据。核实无效依赖、取消状态与最后终态。失败后先按 `scripts/failure_policy.py` 分类，只对经核准的剩余项重新预登记，不能跳过失败或重跑已验部分。会话只用于观察、异常处置与回收。
 
 ## 8. 单实验单节点与例外分片
 
@@ -164,9 +164,9 @@ sinfo -N -l
 1. 先核实回执、真实状态、续批锁和可独立完成的任务。失败、未知、逾期即检查，已结束先审计。还有获授权的独立工作（例如核对文献、整理既有证据或实现独立方向）就先做，结束时重新判断。只有等待时才安排回查。不要用长时间会话内 sleep 或无变化消息维持运行。
 2. 以实际启动时间和相同环境的既往用时优先。否则按剩余 CPU 秒除以有效并发与剩余最长单任务秒数的较大值估计，加上调度和审计开销。串行批次逐批相加，优先选下一个可行动的里程碑。保留项目指定检查间隔，排队与执行分开估计。
 3. 由主 Agent 准备 JSON 输入并执行 python scripts/research_schedule.py INPUT.json。wait 包含 key（项目、实验、批次唯一标识）、independent_work、state（running 或 pending）、scheduler_available。运行中给 history_remaining_seconds 或 remaining_cpu_seconds、effective_slots、longest_remaining_seconds，可加 overhead_seconds 及项目规定的距下次检查 project_check_seconds。排队给 capacity_seconds。多方向选择使用 exploration 对象的 directions、available、asked、consent（未知为 null）。脚本只作决策，不能证明实际操作。
-4. upsert_one_check 时用宿主当前会话定时工具按 key 查重，优先更新已有任务。优先单次触发，只有周期功能时在回查中更新同一任务，到达终态、撤销或失效时停用。写明时区、目标时间、项目路径、请求、精确作业、续批状态和下一步。回读核实目标会话、启用状态和时间，填入 wait.receipt 的 key、id、verified、due（含时区）重新判定。没有定时能力或核验失败时明确报告、保留远端续批，不能声称已定时或据此暂停。
-5. end_turn 时保存恢复点。Kimi Code 必须设置 wait.host=kimi，按 [Kimi 回查流程](kimi-recovery.md) 执行 block 和 resume，跳过本条后续暂停规则。其他宿主核对 goal_active、pause_supported、explicit_pause_for_current_goal。仅当前 Goal 明确获准且宿主允许时调用暂停接口，报告返回状态后结束本轮。用户恢复后旧授权失效。无 Goal 时只结束当前轮。不能把等待标成完成或阻塞。定时回查与 Goal 状态独立，不能擅自恢复 Goal。
-6. 回查先核实用户最新要求和作业归属。对于 paused 或 blocked，确认等待原因已解除、没有新的停止指令、用户授权仍有效后，由支持恢复的宿主按其权限恢复并回读状态。当前宿主如不提供 active 写入权限，保留实际状态，在回查本轮继续获授权且可执行的工作，不得伪称 Goal 已恢复。仍在运行则按新预估更新唯一回查。失败先留证并遵循补跑门槛，成功后按授权回收、审计、清理和交接。定时器不负责重复提交。仅需用户恢复时报告具体下一步，不空转。
+4. upsert_one_check 时按 [跨宿主恢复规则](host-recovery.md) 使用当前会话真实存在的定时工具按 key 查重，优先更新已有任务。优先单次触发，只有周期功能时在回查中更新同一任务，到达终态、撤销或失效时停用。恢复元数据写入已有实验记录 `record_path`（`scripts/recovery_state.py`），`research_schedule.py` 和 `kimi_goal.py` 可接收并传递该路径；不要另建隐藏恢复目录。回读核实时填入 wait.receipt 的 key、id、verified、due（含时区）重新判定。没有定时能力时明确报告、保留远端原生依赖和后续正常会话恢复方式，不启动本地守护进程，也不能声称已定时。
+5. end_turn 时用 `scripts/host_policy.py` 判定 goal 动作：Kimi 设置 `wait.host=kimi`、`goal_active` 并按 [Kimi 回查流程](kimi-recovery.md) 执行 block/resume；Codex 不把外部等待直接当 blocked，也不调用 `goals__update_goal` 设置 active，只有用户明确要求 pause 或满足重复阻断门槛时才更新状态；其他宿主只使用已验证能力。无 Goal 或宿主无 goal 写入能力时不创建或改写 Goal。定时回查与 Goal 状态独立。
+6. 回查先核实用户最新要求、作业归属和 `failure_policy.py` 分类。明确的非算法实现/编排/验证器错误或已证实平台瞬时错误，在留证、无重复、协议不变、范围精确和授权覆盖后可主动修复并仅补失败或缺失项；算法/约束问题、非法解原因不明或需改预算/协议时保留现场并报告。性能下降照实入账。对于 paused 或 blocked 的 goal，严格按该宿主的恢复接口和授权规则处理；Codex 的 active 恢复由用户/客户端事件完成，Agent 不伪造工具参数。
 
 容量等待间隔与运行中任务观察间隔是独立配置；用户修改其中一个时不能顺手改变另一个。
 

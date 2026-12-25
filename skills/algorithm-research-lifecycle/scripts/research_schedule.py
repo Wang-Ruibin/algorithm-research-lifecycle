@@ -35,6 +35,11 @@ def next_step(data, now=None):
     key = data.get("key")
     if not isinstance(key, str) or not key.strip():
         raise ValueError("need stable project, study and batch key")
+    record_path = data.get("record_path")
+    if record_path is not None and (not isinstance(record_path, str) or not record_path.strip()
+                                    or any(c in record_path for c in "\r\n")):
+        raise ValueError("record_path must be non-empty single-line text")
+    extra = {"record_path": record_path} if record_path is not None else {}
     if data["state"] == "pending":
         delay = seconds(data["capacity_seconds"], "capacity_seconds")
     else:
@@ -63,11 +68,11 @@ def next_step(data, now=None):
         if abs((when-due).total_seconds()) <= 60:
             if data.get("host") == "kimi":
                 return {"action": "end_turn", "timer": receipt["id"], "due": when.isoformat(),
-                        "pause_goal": False, "block_goal": data.get("goal_active") is True}
+                        "pause_goal": False, "block_goal": data.get("goal_active") is True, **extra}
             return {"action": "end_turn", "timer": receipt["id"], "due": when.isoformat(),
                     "pause_goal": data.get("explicit_pause_for_current_goal") is True
-                    and data.get("goal_active") is True and data.get("pause_supported") is True}
-    return {"action": "upsert_one_check", "key": key, "due": due.isoformat()}
+                    and data.get("goal_active") is True and data.get("pause_supported") is True, **extra}
+    return {"action": "upsert_one_check", "key": key, "due": due.isoformat(), **extra}
 
 
 if __name__ == "__main__":

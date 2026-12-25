@@ -2,6 +2,17 @@
 
 先区分：**算法质量失败、实现错误、证据不足、平台等待、权限限制**。它们不能用同一种“重跑”解决。每次失败先保存真实输出，再决定是否需要新实验。
 
+## 0. 决策边界与受限自动纠错
+
+插件是流程规则，不是独立后台进程；实际诊断、纠错和重提由当前会话 Agent 执行。原生 Slurm `afterok` 负责在失败时停链，Agent 不得绕过失败依赖。先运行 `scripts/failure_policy.py` 获取确定性分级结果，并同时满足以下边界：
+
+- **可主动纠错**：`script_error`、`orchestration_error`、`verifier_error`，或 `platform_transient`（平台类另须 `terminal_state_verified`）。必须同时证明 `evidence_saved`、`root_cause_known`、`algorithm_and_protocol_unchanged`、`duplicates_checked`、`targeted_scope_known`、`authorization_covers_rerun` 全部为真。只处理失败、缺失或未提交的配置，不重跑已通过独立验证的结果，并保存新回执和日期化修订链。
+- **证据不足先留证**：`evidence_saved` 不为真时动作只能是 `collect_evidence`，不得重提。
+- **停链报告**：模型/约束错误、非法解且未排除非算法原因、协议/预算变更需求、权限/预算阻断或原因不明（`unclear_failure`）。在需要用户决定算法或协议时明确提出。
+- **性能下降不是执行失败**：`performance_regression` 动作为 `record_negative`，把结果如实纳入负例与比较，绝不复跑挑优。
+
+典型非算法修复例子：CRLF 进入路径字段时只修网格/脚本并补冒烟，不重编 C++；验证器漏文件扩展名时只重提审计，不重跑已完成的 100 次求解；`sacct` 不支持某字段时只修查询层。
+
 ## 1. 科研判断失败
 
 | 症状 | 可能原因 | 正确处理 | 禁止结论 |
@@ -101,6 +112,9 @@
 | 隐式内存过大导致串行 | 检查每任务实际资源请求，修复未来协议；不擅自取消在途合法作业 |
 | 自动续接未提交 | 查父数组、核验和调度作业的 afterok、状态、身份、容量、锁和持久回执；不要手工重复提交 |
 | 任务按耗时排序导致完成时间估计失真 | 用同清单逐编号实测核时估计，不用完成数线性外推 |
+| `sacct` 报 `Invalid field requested: "ArrayJobID"` | 改用 `JobID,State,ExitCode,NodeList` 和父 ID 前缀筛选，或直接运行 `scripts/slurm_accounting.py`；先修正解析器，不重跑已完成的求解 |
+| 挂起数组 `scontrol` 返回一行区间，运行/查询返回多行任务索引 | 由 `slurm_dependencies.py` 分别按聚合区间和数字任务覆盖处理；门禁失败保持 anchor 挂起，修读取器后重试 release，不重提链 |
+| 审计脚本路径漏扩展名而全部报 missing | 先抽查输出目录实际文件名与 `sacct` 完成状态；若文件确实完整且只错在验证器路径，留旧失败日志，只重提审计 |
 
 ## 6. 日志、状态和清理失败
 
@@ -128,7 +142,7 @@
 
 - 外部容量、权限或凭据暂时阻止验证时保留证据并如实报告，不降低门槛。
 - 能先做不依赖阻塞的合法工作时继续做，但不要制造无关实验填充等待。
-- Kimi Code 仅剩外部等待且回查已核验时按 [Kimi 回查流程](kimi-recovery.md) 主动 block，以下两条适用于其他宿主。
+- 跨宿主 goal 等待和恢复按 [跨宿主恢复规则](host-recovery.md) 与 `scripts/host_policy.py`。Kimi Code 仅剩外部等待且回查已核验时按 [Kimi 回查流程](kimi-recovery.md) 主动 block；Codex 不设置 active、不主动 pause，且定时消息不冒充用户恢复事件。
 - 同一个非终态阻塞反复出现且无法采取任何有意义行动时，才按宿主 goal 规则标记 blocked。
 - 等待已提交 Slurm 作业不等于研究 goal 必须 blocked；可使用定时检查和 Slurm 原生依赖续批。
 - 恢复 goal 必须来自用户明确要求或宿主授权；普通同步、文档整理不自动恢复实验。

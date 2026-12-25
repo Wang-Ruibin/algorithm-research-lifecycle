@@ -63,6 +63,14 @@ codex plugin add algorithm-research-lifecycle@algorithm-research-tools
 
 使用 Kimi Code 时，主 Agent 在只剩外部等待且单次回查已核验后将目标设为阻塞（block）。模型无权暂停目标（pause）。如需在依赖解除后自动恢复（resume），请明确提出并保持原会话打开且空闲。预算限制与后续停止指令优先。
 
+## 失败恢复与宿主能力
+
+- 失败处理默认失败关闭，既不盲目自动重跑，也不只报告。对于已证实的非算法原因（脚本、路径、CRLF、验证器解析、工具接口）或已证实的平台瞬时故障，只要模型、预算、种子和比较规则不变、无活动重复任务且在当前授权内，Agent 可以修复后只补跑失败或缺失项；已通过独立验证的结果绝不重跑。
+- 合法解的性能下降按结果入账，禁止为挑高数值复跑。原因不明、模型或约束错误、无法排除非算法原因的非法解，以及预算或协议变更需求，都会停链报告。失败 `afterok` 依赖绝不手工绕过。
+- 恢复元数据通过 `scripts/recovery_state.py` 写入已有实验记录 JSON 的 `recovery` 字段。技能不会新建 `recovery_point.json`、`.allwork` 恢复目录或独立隐藏状态目录。
+- `scripts/host_policy.py` 按当前真实能力决策。Kimi 和 Codex 的 goal/定时规则已实测：Kimi `UpdateGoal` 支持 `active`、`blocked`、`complete`（无 `pause`）；Codex `goals__update_goal` 支持 `complete`、`blocked`、`paused`（不支持 `active`），且 Codex 定时消息本身不会恢复 goal。Codex 回查使用当前线程 heartbeat 自动化，完成后删除。
+- 项目级安装支持 Kimi、Codex、Antigravity、Claude Code、Gemini CLI 和 OpenCode，并附带 Codex、Claude Code 原生插件清单。六种项目目录布局均有安装测试。除 Kimi、Codex 外，其他宿主的 goal/定时行为只在目标宿主真实存在相应工具和参数时使用，不把安装测试冒充宿主内实测。
+
 ## 从科研到论文
 
 自动交接需要在同一会话中提供 Paper Alchemist 0.9.2 或以上版本及其运行环境。公开版需要你提供写作参考资料或已准备好的写作配置。宿主没有插件调用接口时，让 Agent 能读取两个可信的技能入口及完整写作插件和运行环境。
