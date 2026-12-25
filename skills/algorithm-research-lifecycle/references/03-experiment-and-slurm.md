@@ -165,7 +165,7 @@ sinfo -N -l
 2. 以实际启动时间和相同环境的既往用时优先。否则按剩余 CPU 秒除以有效并发与剩余最长单任务秒数的较大值估计，加上调度和审计开销。串行批次逐批相加，优先选下一个可行动的里程碑。保留项目指定检查间隔，排队与执行分开估计。
 3. 由主 Agent 准备 JSON 输入并执行 python scripts/research_schedule.py INPUT.json。wait 包含 key（项目、实验、批次唯一标识）、independent_work、state（running 或 pending）、scheduler_available。运行中给 history_remaining_seconds 或 remaining_cpu_seconds、effective_slots、longest_remaining_seconds，可加 overhead_seconds 及项目规定的距下次检查 project_check_seconds。排队给 capacity_seconds。多方向选择使用 exploration 对象的 directions、available、asked、consent（未知为 null）。脚本只作决策，不能证明实际操作。
 4. upsert_one_check 时用宿主当前会话定时工具按 key 查重，优先更新已有任务。优先单次触发，只有周期功能时在回查中更新同一任务，到达终态、撤销或失效时停用。写明时区、目标时间、项目路径、请求、精确作业、续批状态和下一步。回读核实目标会话、启用状态和时间，填入 wait.receipt 的 key、id、verified、due（含时区）重新判定。没有定时能力或核验失败时明确报告、保留远端续批，不能声称已定时或据此暂停。
-5. end_turn 时保存恢复点，核对 goal_active、pause_supported、explicit_pause_for_current_goal。仅当前 Goal 明确获准且宿主允许时调用暂停接口，报告返回状态后结束本轮。用户恢复后旧授权失效。无 Goal 时只结束当前轮。不能把等待标成完成或阻塞。定时回查与 Goal 状态独立，不能擅自恢复 Goal。
+5. end_turn 时保存恢复点。Kimi Code 必须设置 wait.host=kimi，按 [Kimi 回查流程](kimi-recovery.md) 执行 block 和 resume，跳过本条后续暂停规则。其他宿主核对 goal_active、pause_supported、explicit_pause_for_current_goal。仅当前 Goal 明确获准且宿主允许时调用暂停接口，报告返回状态后结束本轮。用户恢复后旧授权失效。无 Goal 时只结束当前轮。不能把等待标成完成或阻塞。定时回查与 Goal 状态独立，不能擅自恢复 Goal。
 6. 回查先核实用户最新要求和作业归属。对于 paused 或 blocked，确认等待原因已解除、没有新的停止指令、用户授权仍有效后，由支持恢复的宿主按其权限恢复并回读状态。当前宿主如不提供 active 写入权限，保留实际状态，在回查本轮继续获授权且可执行的工作，不得伪称 Goal 已恢复。仍在运行则按新预估更新唯一回查。失败先留证并遵循补跑门槛，成功后按授权回收、审计、清理和交接。定时器不负责重复提交。仅需用户恢复时报告具体下一步，不空转。
 
 容量等待间隔与运行中任务观察间隔是独立配置；用户修改其中一个时不能顺手改变另一个。

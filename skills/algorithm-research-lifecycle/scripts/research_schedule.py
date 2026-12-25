@@ -61,6 +61,9 @@ def next_step(data, now=None):
         if when <= now:
             return {"action": "inspect"}
         if abs((when-due).total_seconds()) <= 60:
+            if data.get("host") == "kimi":
+                return {"action": "end_turn", "timer": receipt["id"], "due": when.isoformat(),
+                        "pause_goal": False, "block_goal": data.get("goal_active") is True}
             return {"action": "end_turn", "timer": receipt["id"], "due": when.isoformat(),
                     "pause_goal": data.get("explicit_pause_for_current_goal") is True
                     and data.get("goal_active") is True and data.get("pause_supported") is True}

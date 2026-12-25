@@ -36,11 +36,17 @@ def plan(data, now=None):
                   'and any newer instructions. This timer does not grant permission.')
         return request('CronCreate', cron=f'{local.minute} {local.hour} {local.day} {local.month} *',
                        prompt=prompt, recurring=False)
-    if op != 'recover':
+    if op not in ('block', 'recover', 'resume'):
         raise ValueError('unknown operation')
     goal = data.get('goal')
     if not goal or identity(goal) != data.get('fingerprint'):
         return {'action':'stop_changed_goal'}
+    if op == 'block':
+        checks = ('main_agent', 'same_session', 'same_checkpoint', 'no_new_stop',
+                  'verified_timer', 'only_external_wait')
+        if goal.get('status') != 'active' or any(data.get(k) is not True for k in checks):
+            return {'action':'keep_status'}
+        return request('UpdateGoal', status='blocked')
     if goal.get('status') not in ('paused','blocked','active'):
         return {'action':'stop_terminal'}
     checks = ('main_agent','same_session','same_checkpoint','verified_fire',

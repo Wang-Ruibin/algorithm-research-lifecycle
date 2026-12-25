@@ -127,8 +127,8 @@ description: Plan and audit optimization experiments, aggregate audited results 
 - 校验实际接收的 ELF、执行位、有效执行权限、源包、预算表、实例和验证器。
 - 提交使用意图文件、锁和持久标记防重；超时先查真实作业再决定，禁止盲目重提。
 - 经授权的多批实验默认使用 Slurm 原生 afterok 依赖。按 references/03-experiment-and-slurm.md 第 7 节先核算全部名额，再挂起起点，预登记全部求解、核验和收尾作业。用 scripts/slurm_dependencies.py --receipts 回读逐项依赖并通过门禁后才能释放。禁止运行中再调用 sbatch 逐批续交。容量不足时报告所缺名额并等待，不能自动分段或缩减实验。禁止依赖本机、会话定时器或登录节点常驻进程续交。若站点限制导致无法部署，报告具体阻碍并保留已提交作业，不自动退回后台轮询。
-- Kimi Code 主 Agent 在实验等待、定时触发、恢复 paused 或 blocked 时必须执行 [Kimi 原会话恢复流程](references/kimi-recovery.md)。优先使用一次性 CronCreate。核验用户明确授权、原目标、触发来源、障碍和预算后才调用 UpdateGoal 恢复 active，随后 GetGoal 验证。其他宿主不得套用 Kimi 工具。
-- 提交后先做其他已授权且不依赖实验结果的工作。只剩等待时，执行 references/03-experiment-and-slurm.md 第 9 节和 scripts/research_schedule.py，按预计耗时为当前会话安排一次回查并核验回执。仅在用户已明确要求暂停当前 Goal 且宿主允许时暂停并核验状态，结束当前轮。保留调度器中的原生依赖，禁止空转、反复轮询或承诺自动恢复 Goal。
+- Kimi Code 主 Agent 在实验等待、定时触发、恢复 paused 或 blocked 时必须执行 [Kimi 原会话恢复流程](references/kimi-recovery.md)。优先使用一次性 CronCreate。Kimi 只剩外部等待时核验回执后用 block（blocked），禁止模型设置 pause。解除后按授权 resume（active）。核验用户明确授权、原目标、触发来源、障碍和预算后才调用 UpdateGoal 恢复 active，随后 GetGoal 验证。其他宿主不得套用 Kimi 工具。
+- 提交后先做其他已授权且不依赖实验结果的工作。只剩等待时，执行 references/03-experiment-and-slurm.md 第 9 节和 scripts/research_schedule.py，按预计耗时为当前会话安排一次回查并核验回执。其他宿主仅在用户已明确要求暂停当前 Goal 且宿主允许时暂停并核验状态，结束当前轮。保留调度器中的原生依赖，禁止空转、反复轮询或承诺自动恢复 Goal。
 - 容量等待与运行中观察分开设置间隔；不要用一个全局轮询时间控制二者。
 - **文件数与日志周期清理**：每次新提交、阶段终态和定时恢复都检查本地/远端文件数、磁盘与配额；在源头减少成功日志散件。只对已终态、文件已关闭且无活动依赖的日志打包、清单/哈希核验后精确删除原件；活动、打开、失败、待补跑或其他项目日志不动。同轮批次之间也必须保留可恢复证据，但可保存为已验证归档而非数万散文件。
 - 每个已验证阶段及长任务启动前及时提交并推送源码、测试、计划和证据索引；不得让未提交修改成为已运行候选的唯一身份，也不把缓存、临时日志或秘密推入仓库。

@@ -61,7 +61,7 @@ When several frameworks or components are worth exploring, the agent asks whethe
 
 While experiments run, the agent handles independent work first. If only waiting remains, it estimates the next useful check and schedules it in the same conversation where supported. A goal pause requires your explicit request and a verified check. Resuming a goal depends on the host. Slurm starts each new batch only after the previous batch and its audit succeed. Once the dependencies are registered, you can disconnect without leaving a computer or a login-node process running. The first job stays on hold until every batch, audit and final check is registered and verified. If the queue cannot accommodate the entire study, the agent reports the shortfall before starting. It never relies on a running job to submit the next batch.
 
-In Kimi Code, explicitly ask to resume this goal when the experiment is ready. Keep the session open and idle. Kimi Code 2.10.2 lets the main agent resume a paused goal or a resolved external blocker after a one-time check. To pause an active goal, use `/goal pause`. Budget limits still apply.
+In Kimi Code, the main agent blocks the goal when only an external dependency remains and a one-time check is verified. It cannot pause the goal. Ask explicitly for automatic resumption once the dependency clears. Keep the session open and idle. Budget limits and later stop requests take precedence.
 
 ## From research to a manuscript
 

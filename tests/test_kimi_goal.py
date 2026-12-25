@@ -42,3 +42,18 @@ class KimiGoalTest(unittest.TestCase):
                        dict(budget=dict(self.goal['budget'],remainingTurns=0)),
                        dict(budget=dict(self.goal['budget'],overBudget=True))):
             self.assertNotIn('tool',plan(dict(self.r,goal=dict(self.goal,**change))))
+
+    def test_block_then_resume(self):
+        self.goal['status'] = 'active'
+        data = dict(operation='block', goal=self.goal, fingerprint=identity(self.goal),
+                    main_agent=True, same_session=True, same_checkpoint=True,
+                    no_new_stop=True, verified_timer=True, only_external_wait=True)
+        self.assertEqual(plan(data), {'tool':'UpdateGoal','arguments':{'status':'blocked'}})
+        for key in data:
+            if data[key] is True:
+                self.assertNotIn('tool', plan(dict(data, **{key:False})))
+        for state in ('blocked', 'paused', 'complete'):
+            self.goal['status'] = state
+            self.assertNotIn('tool', plan(data))
+        self.goal['status'] = 'blocked'
+        self.assertEqual(plan(dict(self.r, operation='resume'))['arguments'], {'status':'active'})

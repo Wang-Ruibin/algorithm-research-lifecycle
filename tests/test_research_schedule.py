@@ -47,6 +47,11 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(planned['action'], 'upsert_one_check')
         r = dict(id='test', key=self.d['key'], verified=True, due=planned['due'])
         self.assertTrue(self.step(receipt=r)['pause_goal'])
+        kimi = self.step(receipt=r, host='kimi')
+        self.assertFalse(kimi['pause_goal'])
+        self.assertTrue(kimi['block_goal'])
+        self.assertFalse(self.step(receipt=r, host='kimi', goal_active=False)['block_goal'])
+        self.assertNotIn('block_goal', self.step(host='kimi'))
         for key in ('pause_supported','goal_active','explicit_pause_for_current_goal'):
             self.assertFalse(self.step(receipt=r, **{key:False})['pause_goal'])
         for bad in (dict(verified=False),dict(key='other'),dict(id='')):
